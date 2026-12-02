@@ -201,10 +201,11 @@ class App:
         y = max(0, (r.winfo_screenheight() - h) // 2 - self.px(20))
         r.geometry("%dx%d+%d+%d" % (w, h, x, y))
 
-        self.f_txt = tkfont.Font(family="Consolas", size=13)
-        self.f_ui = tkfont.Font(family="Consolas", size=11, weight="bold")
-        self.f_titre = tkfont.Font(family="Consolas", size=20, weight="bold")
-        self.f_pluie = tkfont.Font(family="Consolas", size=12)
+        mono = self._police_mono()
+        self.f_txt = tkfont.Font(family=mono, size=13)
+        self.f_ui = tkfont.Font(family=mono, size=11, weight="bold")
+        self.f_titre = tkfont.Font(family=mono, size=20, weight="bold")
+        self.f_pluie = tkfont.Font(family=mono, size=12)
 
         self.cv = cv = tk.Canvas(r, bg=NOIR, highlightthickness=0, width=w, height=h)
         cv.pack(fill="both", expand=True)
@@ -262,6 +263,18 @@ class App:
             r.after(int(fin), r.destroy)
 
     # -- petits outils ------------------------------------------------------
+    @staticmethod
+    def _police_mono():
+        """Choisit une police a chasse fixe dispo sur la machine (meme rendu visuel
+        sur Windows, macOS et Linux, meme si aucune de ces plateformes n'a les memes
+        polices installees par defaut)."""
+        dispo = set(tkfont.families())
+        for nom in ("Consolas", "Menlo", "Monaco", "DejaVu Sans Mono",
+                    "Liberation Mono", "Courier New", "Courier"):
+            if nom in dispo:
+                return nom
+        return "TkFixedFont"
+
     def px(self, v):
         return int(round(v * self.k))
 

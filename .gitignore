@@ -4,6 +4,9 @@ __pycache__/
 build/
 dist/
 *.spec
+*.exe
+*.app
+*.zip
 
 # Fichier de règles personnel (contient potentiellement un langage privé)
 langage.json

@@ -8,9 +8,13 @@ import ctypes
 import json
 import os
 import random
+import subprocess
 import sys
 import tkinter as tk
 import tkinter.font as tkfont
+
+SUR_WINDOWS = sys.platform == "win32"
+SUR_MAC = sys.platform == "darwin"
 
 APP = "GLYPHE"
 
@@ -182,10 +186,11 @@ class App:
     L, H = 1000, 680          # taille logique, avant mise a l'echelle DPI
 
     def __init__(self):
-        try:
-            ctypes.windll.shcore.SetProcessDpiAwareness(1)
-        except Exception:
-            pass
+        if SUR_WINDOWS:
+            try:
+                ctypes.windll.shcore.SetProcessDpiAwareness(1)
+            except Exception:
+                pass
         self.root = r = tk.Tk()
         self.k = r.winfo_fpixels("1i") / 96.0
         r.title("%s // encodeur-decodeur local" % APP)
@@ -297,7 +302,9 @@ class App:
             b.bind("<Button-1>", lambda e, c=cmd: c())
 
     def _barre_sombre(self):
-        """Barre de titre Windows noire a texte vert (Windows 11), sombre sinon."""
+        """Barre de titre Windows noire a texte vert (Windows 11 uniquement)."""
+        if not SUR_WINDOWS:
+            return
         try:
             hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id())
             dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
@@ -427,9 +434,14 @@ class App:
         try:
             if not os.path.exists(chemin):
                 ecrire_regles_defaut(chemin)
-            os.startfile(chemin)
+            if SUR_WINDOWS:
+                os.startfile(chemin)
+            elif SUR_MAC:
+                subprocess.run(["open", "-e", chemin], check=True)
+            else:
+                subprocess.run(["xdg-open", chemin], check=True)
             self.statut("langage.json ouvert. modifie, enregistre, puis encode.")
-        except OSError as e:
+        except (OSError, subprocess.SubprocessError) as e:
             self.statut("impossible d'ouvrir langage.json (%s)" % e, erreur=True)
 
 

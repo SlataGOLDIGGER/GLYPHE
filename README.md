@@ -13,7 +13,9 @@
 
 ## Utilisation rapide
 
-1. Télécharge `GLYPHE.exe` depuis la [page des Releases](../../releases) de ce dépôt.
+1. Télécharge depuis la [page des Releases](../../releases) de ce dépôt :
+   - **Windows** : `GLYPHE.exe`
+   - **macOS** : `GLYPHE-macOS.zip` (décompresse puis ouvre `GLYPHE.app` — au premier lancement, clic droit → Ouvrir, car l'app n'est pas signée Apple)
 2. Double-clique dessus (aucune installation requise).
 3. Tape ton texte dans **ENTREE**, clique **ENCODER** ou **DECODER**.
 4. Clique **COPIER** pour récupérer le résultat dans le presse-papiers, ou **INVERSER** pour relancer dans l'autre sens.
@@ -58,12 +60,14 @@ python glyphe.py --autotest   # vérifier le moteur d'encodage/décodage
 
 ### Compiler l'exécutable
 
-```powershell
+```bash
 pip install pyinstaller
 python -m PyInstaller --onefile --windowed --name GLYPHE glyphe.py
 ```
 
-L'exécutable est généré dans `dist/GLYPHE.exe`.
+Produit `dist/GLYPHE.exe` sous Windows, `dist/GLYPHE.app` sous macOS (PyInstaller compile pour la plateforme sur laquelle il tourne — pas de compilation croisée).
+
+Le build macOS officiel est produit automatiquement par [`.github/workflows/build-macos.yml`](.github/workflows/build-macos.yml) sur un runner GitHub Actions.
 
 ## Licence
 

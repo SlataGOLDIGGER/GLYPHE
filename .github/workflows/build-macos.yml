@@ -1,0 +1,36 @@
+name: Build macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de la Release à laquelle attacher le build (ex. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer PyInstaller
+        run: pip install pyinstaller
+
+      - name: Compiler GLYPHE.app
+        run: python -m PyInstaller --onefile --windowed --name GLYPHE glyphe.py
+
+      - name: Empaqueter en .zip
+        run: ditto -c -k --sequesterRsrc --keepParent dist/GLYPHE.app GLYPHE-macOS.zip
+
+      - name: Attacher à la Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ inputs.tag }}" GLYPHE-macOS.zip --clobber

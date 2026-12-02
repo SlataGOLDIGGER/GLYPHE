@@ -1,0 +1,14 @@
+# Artefacts de build Python / PyInstaller
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+
+# Fichier de règles personnel (contient potentiellement un langage privé)
+langage.json
+
+# Divers éditeurs / OS
+.vscode/
+.DS_Store
+Thumbs.db

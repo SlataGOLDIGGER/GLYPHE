@@ -183,7 +183,8 @@ class Colonne:
 
 
 class App:
-    L, H = 1000, 680          # taille logique, avant mise a l'echelle DPI
+    L, H = 1000, 680          # taille logique de la zone de contenu
+    BARRE_H = 34              # hauteur de la barre de titre maison (logique)
 
     def __init__(self):
         if SUR_WINDOWS:
@@ -193,10 +194,16 @@ class App:
                 pass
         self.root = r = tk.Tk()
         self.k = r.winfo_fpixels("1i") / 96.0
-        r.title("%s // encodeur-decodeur local" % APP)
+        r.title(APP)
         r.configure(bg=NOIR)
         r.resizable(False, False)
-        w, h = self.px(self.L), self.px(self.H)
+        # Barre de titre dessinee par l'appli elle-meme (pas celle de l'OS) :
+        # c'est ce qui garantit un rendu rigoureusement identique sur
+        # Windows, macOS et Linux, plutot que de dependre de l'habillage
+        # natif de chaque systeme.
+        r.overrideredirect(True)
+        w = self.px(self.L)
+        h = self.px(self.H + self.BARRE_H)
         x = (r.winfo_screenwidth() - w) // 2
         y = max(0, (r.winfo_screenheight() - h) // 2 - self.px(20))
         r.geometry("%dx%d+%d+%d" % (w, h, x, y))
@@ -215,25 +222,28 @@ class App:
         self.colonnes = [Colonne(cv, cx, h, self.f_pluie, il)
                          for cx in range(pas // 2, w, pas)]
 
+        self._barre_titre(w)
+        oy = self.BARRE_H       # tout le contenu est decale sous la barre maison
+
         gx, lw = 160, 680     # panneau central ; la pluie reste visible autour
-        self._bloc(gx - 14, 22, lw + 28, 632)
-        cv.create_text(self.px(gx), self.px(40), anchor="w", font=self.f_titre,
+        self._bloc(gx - 14, oy + 22, lw + 28, 632)
+        cv.create_text(self.px(gx), self.px(oy + 40), anchor="w", font=self.f_titre,
                        fill=VERT, text="▌" + APP)
-        cv.create_text(self.px(gx + lw), self.px(42), anchor="e", font=self.f_ui,
+        cv.create_text(self.px(gx + lw), self.px(oy + 42), anchor="e", font=self.f_ui,
                        fill=VERT_SOMBRE, text="100 % LOCAL // AUCUN RESEAU")
-        self.cv_langue = cv.create_text(self.px(gx), self.px(68), anchor="w",
+        self.cv_langue = cv.create_text(self.px(gx), self.px(oy + 68), anchor="w",
                                         font=self.f_ui, fill=VERT_MOYEN, text="")
 
-        self._etiquette(gx, 100, "> ENTREE")
-        self.entree = self._zone(gx, 114, lw, 190)
-        self._boutons(gx, 320, lw)
-        self._etiquette(gx, 372, "> SORTIE")
-        self.sortie = self._zone(gx, 386, lw, 190)
+        self._etiquette(gx, oy + 100, "> ENTREE")
+        self.entree = self._zone(gx, oy + 114, lw, 190)
+        self._boutons(gx, oy + 320, lw)
+        self._etiquette(gx, oy + 372, "> SORTIE")
+        self.sortie = self._zone(gx, oy + 386, lw, 190)
         self.sortie.configure(state="disabled")
 
-        self.cv_statut = cv.create_text(self.px(gx), self.px(612), anchor="w",
+        self.cv_statut = cv.create_text(self.px(gx), self.px(oy + 612), anchor="w",
                                         font=self.f_ui, fill=VERT, text="")
-        cv.create_text(self.px(gx), self.px(636), anchor="w", font=self.f_ui,
+        cv.create_text(self.px(gx), self.px(oy + 636), anchor="w", font=self.f_ui,
                        fill=VERT_SOMBRE,
                        text="Ctrl+Entree : encoder    Ctrl+Maj+Entree : decoder")
 
@@ -251,8 +261,9 @@ class App:
         self.statut(avert or "systeme pret. tape ton texte.", erreur=bool(avert))
         self.entree.focus_set()
 
-        r.update_idletasks()
-        self._barre_sombre()
+        r.bind("<Control-w>", lambda e: r.destroy())
+        r.bind("<Command-w>", lambda e: r.destroy())
+
         self._pluie()
         self._clignoter()
 
@@ -314,18 +325,34 @@ class App:
             b.bind("<Leave>", lambda e, b=b: b.configure(bg=NOIR, fg=VERT))
             b.bind("<Button-1>", lambda e, c=cmd: c())
 
-    def _barre_sombre(self):
-        """Barre de titre Windows noire a texte vert (Windows 11 uniquement)."""
-        if not SUR_WINDOWS:
-            return
-        try:
-            hwnd = ctypes.windll.user32.GetParent(self.root.winfo_id())
-            dwm = ctypes.windll.dwmapi.DwmSetWindowAttribute
-            for attr, val in ((20, 1), (35, 0x00000000), (36, 0x0041FF00), (34, 0x001A4D00)):
-                v = ctypes.c_int(val)
-                dwm(hwnd, attr, ctypes.byref(v), ctypes.sizeof(v))
-        except Exception:
-            pass
+    def _barre_titre(self, w):
+        """Barre de titre maison : meme rendu sur Windows, macOS et Linux,
+        puisque c'est l'appli qui la dessine au lieu de l'OS. Fournit aussi
+        le glisser pour deplacer la fenetre et un bouton fermer, qui
+        remplacent ce que l'OS ne dessine plus (overrideredirect)."""
+        cv, px, bh = self.cv, self.px, self.px(self.BARRE_H)
+        cv.create_rectangle(0, 0, w, bh, fill=NOIR, outline="")
+        cv.create_line(0, bh, w, bh, fill=VERT_NUIT)
+        titre = tk.Label(cv, text=" ▌ %s" % APP, font=self.f_ui, fg=VERT, bg=NOIR,
+                         anchor="w")
+        titre.place(x=0, y=0, width=w - px(44), height=bh)
+        fermer = tk.Label(cv, text=" ✕ ", font=self.f_ui, fg=VERT_SOMBRE, bg=NOIR,
+                          cursor="hand2")
+        fermer.place(x=w - px(40), y=0, width=px(40), height=bh)
+        fermer.bind("<Enter>", lambda e: fermer.configure(bg=ROUGE, fg=NOIR))
+        fermer.bind("<Leave>", lambda e: fermer.configure(bg=NOIR, fg=VERT_SOMBRE))
+        fermer.bind("<Button-1>", lambda e: self.root.destroy())
+
+        def saisir(e):
+            self._glisse = (e.x_root - self.root.winfo_x(), e.y_root - self.root.winfo_y())
+
+        def glisser(e):
+            dx, dy = self._glisse
+            self.root.geometry("+%d+%d" % (e.x_root - dx, e.y_root - dy))
+
+        for zone in (titre,):
+            zone.bind("<ButtonPress-1>", saisir)
+            zone.bind("<B1-Motion>", glisser)
 
     @staticmethod
     def _tout_selectionner(e):
